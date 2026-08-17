@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Toy Town Map - Touch Friendly Kids Dispatcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #8cdb73; /* Vibrant play mat grass green */
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        
+        #header {
+            background: linear-gradient(135deg, #ffcc00 0%, #ffaa00 100%);
+            width: 100%;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 20;
+            gap: 10px;
+        }
+        
+        .title-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            margin: 0;
+            color: #d12c2c;
+            text-shadow: 2px 2px 0px #ffffff;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+        
+        p {
+            margin: 3px 0 0 0;
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            position: relative;
+        }
+
+        .btn {
+            background-color: #ffffff;
+            color: #2c3e50;
+            border: 2px solid #2c3e50;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            box-shadow: 0 3px 0 #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 0 #2c3e50;
+            background-color: #fff8dc;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #2c3e50;
+        }
+
+        .btn.active {
+            background-color: #2c3e50;
+            color: #ffffff;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+        }
+
+        .btn-emergency {
+            background-color: #e74c3c;
+            color: #ffffff;
+            border-color: #922b21;
+        }
+
+        .btn-emergency:hover {
+            background-color: #c0392b;
+            color: #ffffff;
+        }
+        
+        .btn-taxi {
+            background-color: #f1c40f;
+            color: #2c3e50;
+            border-color: #f39c12;
+        }
+
+        .btn-taxi:hover {
+            background-color: #f39c12;
+            color: #ffffff;
+        }
+
+        /* Dropdown Menu Styling */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background-color: #ffffff;
+            min-width: 200px;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+            border: 2px solid #2c3e50;
+            border-radius: 12px;
+            z-index: 50;
+            padding: 6px;
+            margin-top: 6px;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .dropdown-content.show {
+            display: flex;
+        }
+
+        .dropdown-content .btn {
+            width: 100%;
+            justify-content: flex-start;
+            box-shadow: none;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+        .dropdown-content .btn:hover {
+            background: #e2e8f0;
+        }
+
+        .badge {
+            background: #ffffff;
+            border: 2px solid #2c3e50;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #2c3e50;
+            cursor: pointer;
+        }
+
+        .badge-alert {
+            background: #fee2e2;
+            color: #dc2626;
+            border-color: #dc2626;
+            animation: pulse 1.2s infinite;
+        }
+        
+        .badge-taxi {
+            background: #fef9c3;
+            color: #ca8a04;
+            border-color: #ca8a04;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        #canvasContainer {
+            position: relative;
+            width: 100%;
+            flex: 1;
+        }
+
+        #gameCanvas {
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.15);
+            background-color: #a4e88f;
+            background-image: 
+                radial-gradient(#8cdb73 15%, transparent 16%),
+                radial-gradient(#8cdb73 15%, transparent 16%);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* Toast Notification Styling */
+        #toast {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-30px);
+            background: #ffffff;
+            border: 4px solid #2c3e50;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            z-index: 400;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Persistent Non-Modal Dialog Card */
+        #infoDialog {
+            position: absolute;
+            display: none;
+            background: #ffffff;
+            border: 4px solid #2c3e50;
+            border-radius: 18px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+            z-index: 300;
+            width: 300px;
+            max-width: 90vw;
+            padding: 16px;
+            font-size: 14px;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: translateX(-50%) scale(0.8); opacity: 0; }
+            100% { transform: translateX(-50%) scale(1); opacity: 1; }
+        }
+
+        .dialog-header {
+            font-weight: bold;
+            color: #2c3e50;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #edf2f7;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 16px;
+        }
+
+        .dialog-close-btn {
+            background: #e2e8f0;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2c3e50;
+        }
+
+        .dialog-close-btn:hover {
+            background: #cbd5e1;
+        }
+
+        .dialog-body {
+            color: #475569;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .dialog-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .dialog-btn {
+            background: #3b82f6;
+            color: #ffffff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            box-shadow: 0 3px 0 #1d4ed8;
+            transition: all 0.1s;
+        }
+
+        .dialog-btn:hover {
+            background: #2563eb;
+        }
+
+        .dialog-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1d4ed8;
+        }
+
+        .dialog-btn-danger {
+            background: #ef4444;
+            box-shadow: 0 3px 0 #b91c1c;
+        }
+        .dialog-btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .dialog-btn-warning {
+            background: #f59e0b;
+            box-shadow: 0 3px 0 #b45309;
+        }
+        .dialog-btn-warning:hover {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div class="title-container">
+            <h1>🚗 Play Rug City 🚙</h1>
+            <p>Touch & Tap Town Dispatcher! (Tap blinking emergency requests!)</p>
+        </div>
+        <div class="controls">
+            <!-- Construction Menu -->
+            <div class="dropdown">
+                <button class="btn active" id="btnToolsMenuToggle">🛠️ Tools ▼</button>
+                <div class="dropdown-content" id="toolsDropdown">
+                    <button class="btn active" id="toolPaint">🛣️ Road Brush</button>
+                    <button class="btn" id="toolRoundabout">🔄 Roundabout</button>
+                    <button class="btn" id="toolLights">🚥 Traffic Lights</button>
+                    <button class="btn" id="toolErase">🧹 Eraser</button>
+                    <button class="btn" id="toolCar">🚗 Add Vehicle</button>
+                </div>
+            </div>
+
+            <!-- Services Menu -->
+            <div class="dropdown">
+                <button class="btn btn-emergency" id="btnEmergencyMenuToggle">🚨 Services ▼</button>
+                <div class="dropdown-content" id="emergencyDropdown">
+                    <button class="btn btn-emergency" id="btnDispatchRandom">🚨 Force Emergency</button>
+                    <button class="btn" id="btnDispatchFire">🔥 Fire Engine Call</button>
+                    <button class="btn" id="btnDispatchMedical">🚑 Ambulance Call</button>
+                    <button class="btn" id="btnDispatchPolice">🚔 Police Call</button>
+                    <button class="btn btn-taxi" id="btnDispatchTaxi">🚖 Dispatch Taxi</button>
+                    <button class="btn" id="btnToggleAllLights">🚥 Signals: ON</button>
+                </div>
+            </div>
+
+            <!-- Town Menu -->
+            <div class="dropdown">
+                <button class="btn" id="btnTownMenuToggle">🏙️ Town ▼</button>
+                <div class="dropdown-content" id="townDropdown">
+                    <button class="btn" id="btnTogglePaths">🛣️ Paths: OFF</button>
+                    <button class="btn" id="btnClearCars">❌ Clear Cars</button>
+                    <button class="btn" id="btnResetGrid">🗺️ Reset Town</button>
+                </div>
+            </div>
+
+            <span id="emergencyBadge" class="badge">Emergencies: 0</span>
+            <span id="taxiBadge" class="badge">Taxi Jobs: 0</span>
+            <span id="carCountBadge" class="badge">Cars: 0</span>
+        </div>
+    </div>
+    
+    <div id="canvasContainer">
+        <!-- Toast Notification Element -->
+        <div id="toast">
+            <span id="toastIcon">🚨</span>
+            <span id="toastText">Emergency Dispatched!</span>
+        </div>
+
+        <canvas id="gameCanvas" oncontextmenu="return false;"></canvas>
+
+        <!-- Persistent Non-Modal Dialog -->
+        <div id="infoDialog">
+            <div class="dialog-header">
+                <span id="dialogTitle">📍 Object Info</span>
+                <button class="dialog-close-btn" id="dialogCloseBtn">×</button>
+            </div>
+            <div class="dialog-body" id="dialogBody">
+                Info details here...
+            </div>
+            <div class="dialog-actions" id="dialogActions">
+                <!-- Dynamic buttons injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const header = document.getElementById('header');
+        const carCountBadge = document.getElementById('carCountBadge');
+        const emergencyBadge = document.getElementById('emergencyBadge');
+        const taxiBadge = document.getElementById('taxiBadge');
+        const toast = document.getElementById('toast');
+        const toastIcon = document.getElementById('toastIcon');
+        const toastText = document.getElementById('toastText');
+
+        // Problem scenarios for emergencies & taxi requests
+        const FIRE_PROBLEMS = [
+            { title: "Kitchen Fire", emoji: "🍳🔥", details: "Burnt toast started a fire!" },
+            { title: "Electrical Spark", emoji: "⚡🔌", details: "Overloaded power socket!" },
+            { title: "Tree On Fire", emoji: "🌳🔥", details: "Lightning struck the tree!" },
+            { title: "Roof Fire", emoji: "🏠🔥", details: "BBQ sparks flew onto the roof!" }
+        ];
+
+        const MEDICAL_PROBLEMS = [
+            { title: "Sprained Ankle", emoji: "🩹🦶", details: "Tripped on a skateboard!" },
+            { title: "High Fever", emoji: "🤒🌡️", details: "Feeling very unwell!" },
+            { title: "Playground Fall", emoji: "🤕🛝", details: "Fell off the jungle gym!" },
+            { title: "Tummy Ache", emoji: "🤢🍔", details: "Ate too many ice creams!" }
+        ];
+
+        const POLICE_PROBLEMS = [
+            { title: "Stolen Donuts", emoji: "🍩🥷", details: "Donut shop burglary!" },
+            { title: "Lost Puppy", emoji: "🐶🔍", details: "Puppy wandered away!" },
+            { title: "Loud Party", emoji: "🔊🎶", details: "Music playing past bedtime!" },
+            { title: "Sneaky Thief", emoji: "🥷💎", details: "Suspicious intruder spotted!" }
+        ];
+
+        const TAXI_PASSENGERS = [
+            { title: "Grandma", emoji: "👵🛍️", speech: "Off to the market!" },
+            { title: "Traveler", emoji: "🧳✈️", speech: "Need to reach the station!" },
+            { title: "Student", emoji: "🎒🏫", speech: "Late for class!" },
+            { title: "Kid with Ice Cream", emoji: "🍦😋", speech: "Heading home before it melts!" },
+            { title: "Office Worker", emoji: "💼👔", speech: "Important meeting ahead!" }
+        ];
+
+        let toastTimeout = null;
+        function showToast(icon, message) {
+            toastIcon.textContent = icon;
+            toastText.textContent = message;
+            toast.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 1800);
+        }
+
+        const infoDialog = document.getElementById('infoDialog');
+        const dialogTitle = document.getElementById('dialogTitle');
+        const dialogBody = document.getElementById('dialogBody');
+        const dialogActions = document.getElementById('dialogActions');
+        document.getElementById('dialogCloseBtn').addEventListener('click', () => {
+            infoDialog.style.display = 'none';
+        });
+
+        // Menus
+        const toolsDropdown = document.getElementById('toolsDropdown');
+        const emergencyDropdown = document.getElementById('emergencyDropdown');
+        const townDropdown = document.getElementById('townDropdown');
+
+        document.getElementById('btnToolsMenuToggle').addEventListener('click', (e) => toggleMenu(e, toolsDropdown));
+        document.getElementById('btnEmergencyMenuToggle').addEventListener('click', (e) => toggleMenu(e, emergencyDropdown));
+        document.getElementById('btnTownMenuToggle').addEventListener('click', (e) => toggleMenu(e, townDropdown));
+
+        function toggleMenu(e, menu) {
+            e.stopPropagation();
+            toolsDropdown.classList.remove('show');
+            emergencyDropdown.classList.remove('show');
+            townDropdown.classList.remove('show');
+            const isOpen = menu.classList.contains('show');
+            if (!isOpen) menu.classList.add('show');
+        }
+
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown') && !e.target.closest('#infoDialog')) {
+                toolsDropdown.classList.remove('show');
+                emergencyDropdown.classList.remove('show');
+                townDropdown.classList.remove('show');
+            }
+        });
+
+        // Tools
+        let currentTool = 'PAINT';
+        const setActiveTool = (tool) => {
+            currentTool = tool;
+            document.querySelectorAll('#toolsDropdown .btn').forEach(b => b.classList.remove('active'));
+            if(tool === 'PAINT') document.getElementById('toolPaint').classList.add('active');
+            if(tool === 'ROUNDABOUT') document.getElementById('toolRoundabout').classList.add('active');
+            if(tool === 'LIGHTS') document.getElementById('toolLights').classList.add('active');
+            if(tool === 'ERASE') document.getElementById('toolErase').classList.add('active');
+            if(tool === 'CAR') document.getElementById('toolCar').classList.add('active');
+        };
+
+        document.getElementById('toolPaint').addEventListener('click', () => setActiveTool('PAINT'));
+        document.getElementById('toolRoundabout').addEventListener('click', () => setActiveTool('ROUNDABOUT'));
+        document.getElementById('toolLights').addEventListener('click', () => setActiveTool('LIGHTS'));
+        document.getElementById('toolErase').addEventListener('click', () => setActiveTool('ERASE'));
+        document.getElementById('toolCar').addEventListener('click', () => setActiveTool('CAR'));
+
+        let globalLightsEnabled = true;
+        document.getElementById('btnToggleAllLights').addEventListener('click', (e) => {
+            globalLightsEnabled = !globalLightsEnabled;
+            e.target.textContent = `🚥 Signals: ${globalLightsEnabled ? 'ON' : 'OFF'}`;
+        });
+
+        let showCarPaths = false;
+        document.getElementById('btnTogglePaths').addEventListener('click', (e) => {
+            showCarPaths = !showCarPaths;
+            e.target.textContent = `🛣️ Paths: ${showCarPaths ? 'ON' : 'OFF'}`;
+        });
+
+        document.getElementById('btnClearCars').addEventListener('click', () => {
+            cars.length = 0;
+            const hq = getOrCreateBuilding(DEC_EMERGENCY_HQ);
+            const taxi = getOrCreateBuilding(DEC_TAXI_OFFICE);
+            spawnInitialFleetAndCars(hq, taxi);
+            updateBadges();
+        });
+
+        document.getElementById('btnResetGrid').addEventListener('click', () => {
+            initGrid();
+        });
+
+        const TILE_SIZE = 64; 
+        let cols, rows;
+        let grid = [];
+
+        const DIR_OFFSETS = [ { dc: 0, dr: -1 }, { dc: 1, dr: 0 }, { dc: 0, dr: 1 }, { dc: -1, dr: 0 } ];
+
+        const EMPTY = 0, STRAIGHT_V = 1, STRAIGHT_H = 2, CORNER_TL = 3, CORNER_TR = 4, CORNER_BL = 5, CORNER_BR = 6;  
+        const CROSSROAD = 7, TEE_N = 8, TEE_S = 9, TEE_E = 10, TEE_W = 11, ROUNDABOUT = 12;
+
+        const DEC_TREE = 20, DEC_HOUSE_1 = 21, DEC_HOUSE_2 = 22, DEC_HOSPITAL = 23, DEC_FIRE_STATION = 24;
+        const DEC_SCHOOL = 25, DEC_POND = 26, DEC_EMERGENCY_HQ = 27, DEC_TAXI_OFFICE = 28;
+
+        const ROAD_COLOR = '#4a4a4a';
+        const LINE_COLOR = '#ffffff';
+        const DIRT_EDGE_COLOR = '#cbe07d';
+
+        const VEHICLE_PATH_COLORS = {
+            'FIRE_ENGINE': { stroke: '#e74c3c', glow: 'rgba(231, 76, 60, 0.7)' },
+            'AMBULANCE':   { stroke: '#2ecc71', glow: 'rgba(46, 204, 113, 0.7)' },
+            'POLICE':      { stroke: '#3498db', glow: 'rgba(52, 152, 219, 0.7)' },
+            'TAXI':        { stroke: '#f1c40f', glow: 'rgba(241, 196, 15, 0.7)' },
+            'SUV':         { stroke: '#10b981', glow: 'rgba(16, 185, 129, 0.7)' },
+            'SEDAN':       { stroke: '#06b6d4', glow: 'rgba(6, 182, 212, 0.7)' }
+        };
+
+        const PERSONALITY_PATIENCE = {
+            'IMPATIENT': 50,
+            'SPEEDY': 75,
+            'FRIENDLY': 110,
+            'CHILL': 150
+        };
+
+        const enabledLights = new Set(); 
+        const junctionLights = new Map();
+        let hoveredCar = null;
+
+        const cars = [];
+        let carIdCounter = 1;
+        const CAR_SPEED = 2.1;
+        const LANE_OFFSET = 13; 
+
+        const activeEmergencies = new Map();
+        let emergencyIdCounter = 1;
+        let randomEventTimer = 0;
+
+        const activeTaxiJobs = new Map();
+        let taxiJobIdCounter = 1;
+        
+        const sceneParticles = [];
+
+        function getRandomCarType() {
+            const rand = Math.random();
+            if (rand < 0.35) return 'SEDAN';
+            if (rand < 0.65) return 'SUV';
+            return 'TAXI';
+        }
+
+        function getBezierPoint(p0, p1, p2, t) {
+            const u = 1 - t, tt = t * t, uu = u * u, u2t = 2 * u * t;
+            return { x: uu * p0.x + u2t * p1.x + tt * p2.x, y: uu * p0.y + u2t * p1.y + tt * p2.y };
+        }
+        function getBezierAngle(p0, p1, p2, t) {
+            const u = 1 - t, dx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p0.x), dy = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p0.y);
+            return Math.atan2(dy, dx) + Math.PI / 2;
+        }
+        function getBezierLength(p0, p1, p2) {
+            let len = 0, prev = p0;
+            for (let i = 1; i <= 10; i++) {
+                const pt = getBezierPoint(p0, p1, p2, i / 10);
+                len += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+                prev = pt;
+            }
+            return len;
+        }
+
+        function getTileEntryPos(c, r, inDir) {
+            const cx = (c + 0.5) * TILE_SIZE, cy = (r + 0.5) * TILE_SIZE;
+            switch (inDir) {
+                case 0: return { x: cx + LANE_OFFSET, y: (r + 1) * TILE_SIZE }; 
+                case 1: return { x: c * TILE_SIZE, y: cy + LANE_OFFSET };       
+                case 2: return { x: cx - LANE_OFFSET, y: r * TILE_SIZE };       
+                case 3: return { x: (c + 1) * TILE_SIZE, y: cy - LANE_OFFSET }; 
+            }
+        }
+
+        function getTileExitPos(c, r, outDir) {
+            const cx = (c + 0.5) * TILE_SIZE, cy = (r + 0.5) * TILE_SIZE;
+            switch (outDir) {
+                case 0: return { x: cx + LANE_OFFSET, y: r * TILE_SIZE };       
+                case 1: return { x: (c + 1) * TILE_SIZE, y: cy + LANE_OFFSET }; 
+                case 2: return { x: cx - LANE_OFFSET, y: (r + 1) * TILE_SIZE }; 
+                case 3: return { x: c * TILE_SIZE, y: cy - LANE_OFFSET };       
+            }
+        }
+
+        function getLegBezierPoints(c, r, inDir, outDir) {
+            const p0 = getTileEntryPos(c, r, inDir), p2 = getTileExitPos(c, r, outDir);
+            const turn = (outDir - inDir + 4) % 4, cx = (c + 0.5) * TILE_SIZE, cy = (r + 0.5) * TILE_SIZE;
+            let p1;
+            if (turn === 0) p1 = { x: (p0.x + p2.x) / 2, y: (p0.y + p2.y) / 2 };
+            else if (turn === 1 || turn === 3) p1 = (inDir === 0 || inDir === 2) ? { x: p0.x, y: p2.y } : { x: p2.x, y: p0.y };
+            else p1 = { x: cx, y: cy };
+            return { p0, p1, p2, turn, length: getBezierLength(p0, p1, p2) };
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight - header.offsetHeight;
+            cols = Math.floor(canvas.width / TILE_SIZE);
+            rows = Math.floor(canvas.height / TILE_SIZE);
+            initGrid();
+        }
+
+        const MASK_TO_TILE = {
+            0: STRAIGHT_H, 1: STRAIGHT_V, 2: STRAIGHT_H, 3: CORNER_TR, 4: STRAIGHT_V, 5: STRAIGHT_V, 6: CORNER_BR, 7: TEE_E,      
+            8: STRAIGHT_H, 9: CORNER_TL, 10: STRAIGHT_H, 11: TEE_N, 12: CORNER_BL, 13: TEE_W, 14: TEE_S, 15: CROSSROAD  
+        };
+
+        function getTile(c, r) { return (c < 0 || c >= cols || r < 0 || r >= rows) ? EMPTY : grid[r * cols + c]; }
+        function setTile(c, r, type) { if (c >= 0 && c < cols && r >= 0 && r < rows) grid[r * cols + c] = type; }
+        function isRoadTile(type) { return (type >= STRAIGHT_V && type <= TEE_W) || type === ROUNDABOUT; }
+        function isJunctionTile(type) { return type === CROSSROAD || type === TEE_N || type === TEE_S || type === TEE_E || type === TEE_W || type === ROUNDABOUT; }
+
+        function tileConnectsInDir(type, dir) {
+            if (type === ROUNDABOUT || type === CROSSROAD) return true;
+            switch(type) {
+                case STRAIGHT_V: return dir === 0 || dir === 2;
+                case STRAIGHT_H: return dir === 1 || dir === 3;
+                case CORNER_TL:  return dir === 0 || dir === 3;
+                case CORNER_TR:  return dir === 0 || dir === 1;
+                case CORNER_BL:  return dir === 2 || dir === 3;
+                case CORNER_BR:  return dir === 2 || dir === 1;
+                case TEE_N:      return dir === 0 || dir === 1 || dir === 3;
+                case TEE_S:      return dir === 2 || dir === 1 || dir === 3;
+                case TEE_E:      return dir === 0 || dir === 1 || dir === 2;
+                case TEE_W:      return dir === 0 || dir === 2 || dir === 3;
+                default: return false;
+            }
+        }
+
+        function autoTileAllRoads() {
+            enabledLights.clear();
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const type = getTile(c, r);
+                    if (isRoadTile(type) && type !== ROUNDABOUT) {
+                        let mask = 0;
+                        if (r > 0 && isRoadTile(getTile(c, r - 1))) mask |= 1;
+                        if (c < cols - 1 && isRoadTile(getTile(c + 1, r))) mask |= 2;
+                        if (r < rows - 1 && isRoadTile(getTile(c, r + 1))) mask |= 4;
+                        if (c > 0 && isRoadTile(getTile(c - 1, r))) mask |= 8;
+                        setTile(c, r, MASK_TO_TILE[mask] || STRAIGHT_H);
+                        if (isJunctionTile(MASK_TO_TILE[mask])) enabledLights.add(`${c},${r}`);
+                    }
+                }
+            }
+        }
+
+        function generateRandomTown() {
+            grid.fill(EMPTY);
+            
+            const hSpacing = 3 + Math.floor(Math.random() * 2);
+            const vSpacing = 3 + Math.floor(Math.random() * 2);
+
+            for (let c = 1; c < cols - 1; c++) {
+                for (let r = 1; r < rows - 1; r++) {
+                    if (c % hSpacing === 0 || r % vSpacing === 0) {
+                        setTile(c, r, STRAIGHT_H);
+                    }
+                }
+            }
+
+            for (let c = 1; c < cols - 1; c++) {
+                setTile(c, 1, STRAIGHT_H);
+                setTile(c, rows - 2, STRAIGHT_H);
+            }
+            for (let r = 1; r < rows - 1; r++) {
+                setTile(1, r, STRAIGHT_V);
+                setTile(cols - 2, r, STRAIGHT_V);
+            }
+
+            for (let c = 2; c < cols - 2; c++) {
+                for (let r = 2; r < rows - 2; r++) {
+                    if (isRoadTile(getTile(c, r)) && Math.random() < 0.40) {
+                        setTile(c, r, EMPTY);
+                    }
+                }
+            }
+
+            let pruned = true;
+            while(pruned) {
+                pruned = false;
+                for (let c = 1; c < cols - 1; c++) {
+                    for (let r = 1; r < rows - 1; r++) {
+                        if (isRoadTile(getTile(c, r))) {
+                            let neighbors = 0;
+                            for (let d of DIR_OFFSETS) {
+                                if (isRoadTile(getTile(c + d.dc, r + d.dr))) neighbors++;
+                            }
+                            if (neighbors <= 1) { 
+                                setTile(c, r, EMPTY);
+                                pruned = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (let c = 2; c < cols - 2; c++) {
+                for (let r = 2; r < rows - 2; r++) {
+                    if (isRoadTile(getTile(c, r))) {
+                        let n = 0;
+                        for (let d of DIR_OFFSETS) if (isRoadTile(getTile(c + d.dc, r + d.dr))) n++;
+                        if (n === 4 && Math.random() < 0.25) {
+                            setTile(c, r, ROUNDABOUT);
+                        }
+                    }
+                }
+            }
+
+            autoTileAllRoads();
+            populateDecorations();
+            
+            const hq = getOrCreateBuilding(DEC_EMERGENCY_HQ);
+            const taxi = getOrCreateBuilding(DEC_TAXI_OFFICE);
+            
+            spawnInitialFleetAndCars(hq, taxi);
+        }
+
+        function getOrCreateBuilding(buildingType) {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (getTile(c, r) === buildingType) {
+                        const adj = getAdjacentRoadCell(c, r);
+                        if (adj) return { c, r, adj };
+                    }
+                }
+            }
+            const candidates = [];
+            for (let r = 1; r < rows - 1; r++) {
+                for (let c = 1; c < cols - 1; c++) {
+                    if (!isRoadTile(getTile(c, r))) {
+                        const adj = getAdjacentRoadCell(c, r);
+                        if (adj) candidates.push({ c, r, adj });
+                    }
+                }
+            }
+            if (candidates.length > 0) {
+                const choice = candidates[Math.floor(Math.random() * candidates.length)];
+                setTile(choice.c, choice.r, buildingType);
+                return choice;
+            }
+            return null;
+        }
+
+        function getHQBayLocation(hq, vehicleType) {
+            const hqCenterX = (hq.c + 0.5) * TILE_SIZE;
+            const hqCenterY = (hq.r + 0.5) * TILE_SIZE;
+            let offsetX = 0, offsetY = 6;
+            if (vehicleType === 'FIRE_ENGINE') offsetX = -16;
+            else if (vehicleType === 'POLICE') offsetX = 16;
+            
+            let targetAngle = 0;
+            if (hq.adj) {
+                const dx = hq.adj.c - hq.c, dy = hq.adj.r - hq.r;
+                targetAngle = Math.atan2(dy, dx) + Math.PI / 2;
+            }
+            return { x: hqCenterX + offsetX, y: hqCenterY + offsetY, angle: targetAngle };
+        }
+
+        function initGrid() {
+            grid = new Array(cols * rows).fill(EMPTY);
+            cars.length = 0;
+            activeEmergencies.clear();
+            activeTaxiJobs.clear();
+            infoDialog.style.display = 'none';
+            generateRandomTown();
+            updateBadges();
+        }
+
+        function populateDecorations() {
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    if (getTile(i, j) === EMPTY) {
+                        const rand = Math.random();
+                        if (rand < 0.05) setTile(i, j, DEC_POND);
+                        else if (rand < 0.18) setTile(i, j, DEC_HOUSE_1);
+                        else if (rand < 0.30) setTile(i, j, DEC_HOUSE_2);
+                        else if (rand < 0.35) setTile(i, j, DEC_SCHOOL);
+                        else if (rand < 0.38) setTile(i, j, DEC_HOSPITAL);
+                        else if (rand < 0.65) setTile(i, j, DEC_TREE);
+                    }
+                }
+            }
+        }
+
+        function getAdjacentRoadCell(c, r) {
+            const candidates = [];
+            for (let d of DIR_OFFSETS) {
+                const nc = c + d.dc, nr = r + d.dr;
+                if (isRoadTile(getTile(nc, nr))) candidates.push({ c: nc, r: nr });
+            }
+            return candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+        }
+
+        function spawnInitialFleetAndCars(hq, taxiOffice) {
+            cars.length = 0;
+
+            ['FIRE_ENGINE', 'AMBULANCE', 'POLICE'].forEach(type => {
+                if (hq && hq.adj) {
+                    const bay = getHQBayLocation(hq, type);
+                    const car = new Car(bay.x, bay.y, hq.adj.c, hq.adj.r, type);
+                    car.isEmergencyVehicle = true;
+                    car.isAtHQ = true;
+                    car.angle = bay.angle;
+                    car.currentSpeed = 0;
+                    cars.push(car);
+                }
+            });
+
+            if (taxiOffice && taxiOffice.adj) {
+                for(let i=0; i<2; i++) {
+                    cars.push(new Car(taxiOffice.adj.c * TILE_SIZE + TILE_SIZE/2, taxiOffice.adj.r * TILE_SIZE + TILE_SIZE/2, taxiOffice.adj.c, taxiOffice.adj.r, 'TAXI'));
+                }
+            }
+
+            const roadSpots = [];
+            for (let c = 0; c < cols; c++) {
+                for (let r = 0; r < rows; r++) {
+                    if (isRoadTile(getTile(c, r))) roadSpots.push({ c, r });
+                }
+            }
+            roadSpots.sort(() => Math.random() - 0.5);
+            const carCount = Math.min(roadSpots.length, Math.floor((cols * rows) / 22));
+            
+            for (let i = 0; i < carCount; i++) {
+                const spot = roadSpots[i];
+                cars.push(new Car(spot.c * TILE_SIZE + TILE_SIZE / 2, spot.r * TILE_SIZE + TILE_SIZE / 2, spot.c, spot.r, getRandomCarType()));
+            }
+            updateBadges();
+        }
+
+        function findRoadPath(startC, startR, endC, endR) {
+            if (startC === endC && startR === endR) return [{ c: startC, r: startR }];
+            const queue = [[{ c: startC, r: startR }]];
+            const visited = new Set([`${startC},${startR}`]);
+
+            while (queue.length > 0) {
+                const path = queue.shift();
+                const curr = path[path.length - 1];
+                if (curr.c === endC && curr.r === endR) return path;
+
+                for (let d = 0; d < 4; d++) {
+                    const nc = curr.c + DIR_OFFSETS[d].dc, nr = curr.r + DIR_OFFSETS[d].dr;
+                    const key = `${nc},${nr}`;
+                    if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && !visited.has(key)) {
+                        if (tileConnectsInDir(getTile(curr.c, curr.r), d) && tileConnectsInDir(getTile(nc, nr), (d + 2) % 4) && isRoadTile(getTile(nc, nr))) {
+                            visited.add(key);
+                            queue.push([...path, { c: nc, r: nr }]);
+                        }
+                    }
+                }
+            }
+            return [{ c: startC, r: startR }]; 
+        }
+
+        function updateBadges() {
+            emergencyBadge.textContent = `Emergencies: ${activeEmergencies.size}`;
+            activeEmergencies.size > 0 ? emergencyBadge.classList.add('badge-alert') : emergencyBadge.classList.remove('badge-alert');
+            
+            taxiBadge.textContent = `Taxi Jobs: ${activeTaxiJobs.size}`;
+            activeTaxiJobs.size > 0 ? taxiBadge.classList.add('badge-taxi') : taxiBadge.classList.remove('badge-taxi');
+            
+            carCountBadge.textContent = `Cars: ${cars.length}`;
+        }
+
+        function showEmergencyToast(em) {
+            let icon = em.problemEmoji || '🚨';
+            let text = `${em.type}: ${em.problemTitle || 'Emergency dispatched!'}`;
+            showToast(icon, text);
+        }
+
+        function assignEmergencyToVehicle(em, target) {
+            em.isBeingAttended = true;
+            const vehType = em.type === 'FIRE' ? 'FIRE_ENGINE' : (em.type === 'MEDICAL' ? 'AMBULANCE' : 'POLICE');
+            let veh = cars.find(c => c.type === vehType && c.isEmergencyVehicle && (!c.isResponding && !c.isReturningToHQ));
+            if (!veh) veh = cars.find(c => c.isEmergencyVehicle && (!c.isResponding && !c.isReturningToHQ));
+            if (!veh) veh = cars.find(c => c.isEmergencyVehicle && c.isAtHQ);
+            
+            if (veh) {
+                em.assignedVehicleId = veh.id;
+                veh.assignEmergencyTarget(target, target.adj, em.type);
+            }
+        }
+
+        function triggerManualEmergencyDispatch(type = null, targetBuildingPos = null) {
+            if (!type) type = ['FIRE', 'MEDICAL', 'CRIME'][Math.floor(Math.random() * 3)];
+
+            let target = targetBuildingPos ? { c: targetBuildingPos.c, r: targetBuildingPos.r, adj: getAdjacentRoadCell(targetBuildingPos.c, targetBuildingPos.r) } : null;
+            if (!target || !target.adj) {
+                const spots = [];
+                for (let c = 0; c < cols; c++) {
+                    for (let r = 0; r < rows; r++) {
+                        const t = getTile(c, r);
+                        if ((t >= DEC_HOUSE_1 && t <= DEC_POND) && !activeEmergencies.has(`${c},${r}`)) {
+                            const adj = getAdjacentRoadCell(c, r);
+                            if (adj) spots.push({ c, r, adj });
+                        }
+                    }
+                }
+                if (spots.length > 0) target = spots[Math.floor(Math.random() * spots.length)];
+            }
+
+            if (target && target.adj) {
+                const key = `${target.c},${target.r}`;
+                if (!activeEmergencies.has(key)) {
+                    let problemList = FIRE_PROBLEMS;
+                    if (type === 'MEDICAL') problemList = MEDICAL_PROBLEMS;
+                    if (type === 'CRIME') problemList = POLICE_PROBLEMS;
+                    
+                    const problem = problemList[Math.floor(Math.random() * problemList.length)];
+
+                    const em = { 
+                        id: emergencyIdCounter++, 
+                        c: target.c, 
+                        r: target.r, 
+                        type, 
+                        problemTitle: problem.title,
+                        problemEmoji: problem.emoji,
+                        problemDetails: problem.details,
+                        intensity: 100, 
+                        isBeingAttended: false, 
+                        assignedVehicleId: null 
+                    };
+                    
+                    activeEmergencies.set(key, em);
+                    assignEmergencyToVehicle(em, target);
+                    updateBadges();
+                    showEmergencyToast(em);
+                    infoDialog.style.display = 'none';
+                }
+            }
+        }
+
+        function triggerTaxiRequest(pickupTarget = null) {
+            const spots = [];
+            for (let c = 0; c < cols; c++) {
+                for (let r = 0; r < rows; r++) {
+                    const t = getTile(c, r);
+                    if ((t >= DEC_HOUSE_1 && t <= DEC_TAXI_OFFICE) && !activeEmergencies.has(`${c},${r}`)) {
+                        const adj = getAdjacentRoadCell(c, r);
+                        if (adj) spots.push({ c, r, adj });
+                    }
+                }
+            }
+
+            if (spots.length >= 2) {
+                spots.sort(() => Math.random() - 0.5);
+                let pickup = pickupTarget;
+                if (!pickup) pickup = spots[0];
+                
+                let dropoff = spots.find(s => s.c !== pickup.c || s.r !== pickup.r);
+                if (!dropoff) dropoff = spots[1];
+                
+                const passenger = TAXI_PASSENGERS[Math.floor(Math.random() * TAXI_PASSENGERS.length)];
+
+                const job = {
+                    id: taxiJobIdCounter++,
+                    pickup, 
+                    dropoff,
+                    passenger,
+                    isBeingAttended: false,
+                    assignedTaxiId: null
+                };
+                
+                const key = `taxi_${job.id}`;
+                activeTaxiJobs.set(key, job);
+                updateBadges();
+                showToast(passenger.emoji.substring(0, 2), `TAXI CALL: ${passenger.title} needs a ride!`);
+                infoDialog.style.display = 'none';
+            }
+        }
+
+        document.getElementById('btnDispatchRandom').addEventListener('click', () => triggerManualEmergencyDispatch());
+        document.getElementById('btnDispatchFire').addEventListener('click', () => triggerManualEmergencyDispatch('FIRE'));
+        document.getElementById('btnDispatchMedical').addEventListener('click', () => triggerManualEmergencyDispatch('MEDICAL'));
+        document.getElementById('btnDispatchPolice').addEventListener('click', () => triggerManualEmergencyDispatch('CRIME'));
+        document.getElementById('btnDispatchTaxi').addEventListener('click', () => triggerTaxiRequest());
+
+        class Car {
+            constructor(x, y, col, row, type) {
+                this.id = carIdCounter++;
+                this.x = x; this.y = y; this.col = col; this.row = row;
+                this.type = type || getRandomCarType();
+                
+                this.width = 16; this.height = 24;
+                if (this.type === 'FIRE_ENGINE' || this.type === 'AMBULANCE') { this.height = 30; this.width = 18; }
+                else if (this.type === 'SUV') { this.height = 26; this.width = 18; }
+
+                this.dir = 1; this.angle = Math.PI / 2; 
+                this.personality = ['CHILL', 'IMPATIENT', 'FRIENDLY', 'SPEEDY'][Math.floor(Math.random() * 4)];
+                this.patienceThreshold = PERSONALITY_PATIENCE[this.personality];
+                
+                this.speed = CAR_SPEED; this.currentSpeed = CAR_SPEED;
+                
+                this.isEmergencyVehicle = ['POLICE', 'AMBULANCE', 'FIRE_ENGINE'].includes(this.type);
+                this.isResponding = false; this.isReturningToHQ = false; this.isAtHQ = false;
+                
+                this.taxiState = 'CRUISE'; 
+                this.taxiJob = null;
+                this.taxiJobKey = null;
+
+                this.targetBuilding = null; this.targetRoadCell = null; this.routePath = [];
+                this.atSceneTimer = 0; 
+                this.atSceneMaxTimer = 0;
+                this.waitTimer = 0; this.stuckFrames = 0;
+                
+                this.hasRightOfWay = false;
+                this.rightOfWayTimer = 0;
+                this.yieldTimer = 0;
+                this.negotiationState = 'IDLE'; 
+                this.rerouteCount = 0;
+                
+                this.emoji = null; this.emojiTimer = 0;
+                this.overtakeOffset = 0; this.targetOvertakeOffset = 0; this.isPulledOver = false;
+
+                this.pathQueue = []; this.currentLeg = null; this.turnSignal = 'OFF'; this.moveProgress = 0;
+                this.initPathQueue();
+            }
+
+            initPathQueue() {
+                const currentTile = getTile(this.col, this.row);
+                let validDirs = [];
+                for (let d = 0; d < 4; d++) if (tileConnectsInDir(currentTile, d) && isRoadTile(getTile(this.col + DIR_OFFSETS[d].dc, this.row + DIR_OFFSETS[d].dr))) validDirs.push(d);
+
+                let initialOutDir = this.dir;
+                if ((this.isResponding || this.isReturningToHQ || (this.type==='TAXI' && this.taxiState !== 'CRUISE')) && this.routePath && this.routePath.length > 1) {
+                    const nextStep = this.routePath[1];
+                    for (let d = 0; d < 4; d++) {
+                        if (this.col + DIR_OFFSETS[d].dc === nextStep.c && this.row + DIR_OFFSETS[d].dr === nextStep.r && tileConnectsInDir(currentTile, d)) {
+                            initialOutDir = d; break;
+                        }
+                    }
+                } else if (validDirs.length > 0) initialOutDir = validDirs[Math.floor(Math.random() * validDirs.length)];
+
+                this.currentLeg = { c: this.col, r: this.row, inDir: this.dir, outDir: initialOutDir, bezier: getLegBezierPoints(this.col, this.row, this.dir, initialOutDir) };
+                this.pathQueue = [];
+                this.extendPathQueue();
+            }
+
+            extendPathQueue() {
+                while (this.pathQueue.length < 5) {
+                    const refLeg = this.pathQueue.length > 0 ? this.pathQueue[this.pathQueue.length - 1] : this.currentLeg;
+                    if (!refLeg) break;
+
+                    const nextC = refLeg.c + DIR_OFFSETS[refLeg.outDir].dc, nextR = refLeg.r + DIR_OFFSETS[refLeg.outDir].dr;
+                    const nextInDir = refLeg.outDir;
+                    const targetTile = getTile(nextC, nextR);
+
+                    if (!isRoadTile(targetTile)) {
+                        this.pathQueue.push({ c: refLeg.c, r: refLeg.r, inDir: nextInDir, outDir: (nextInDir + 2) % 4, bezier: getLegBezierPoints(refLeg.c, refLeg.r, nextInDir, (nextInDir + 2) % 4) });
+                        break;
+                    }
+
+                    let chosenOutDir = nextInDir;
+                    const onRoute = (this.isResponding || this.isReturningToHQ || (this.type==='TAXI' && this.taxiState !== 'CRUISE'));
+                    
+                    if (onRoute && this.routePath && this.routePath.length > 0) {
+                        const routeIdx = this.routePath.findIndex(p => p.c === nextC && p.r === nextR);
+                        if (routeIdx !== -1 && routeIdx + 1 < this.routePath.length) {
+                            const nextStep = this.routePath[routeIdx + 1];
+                            for (let d = 0; d < 4; d++) {
+                                if (nextC + DIR_OFFSETS[d].dc === nextStep.c && nextR + DIR_OFFSETS[d].dr === nextStep.r && tileConnectsInDir(targetTile, d)) {
+                                    chosenOutDir = d; break;
+                                }
+                            }
+                        }
+                    } else {
+                        const possibleOutDirs = [];
+                        for (let d = 0; d < 4; d++) if (tileConnectsInDir(targetTile, d) && isRoadTile(getTile(nextC + DIR_OFFSETS[d].dc, nextR + DIR_OFFSETS[d].dr))) possibleOutDirs.push(d);
+                        const forwardDirs = possibleOutDirs.filter(d => d !== (nextInDir + 2) % 4);
+                        if (forwardDirs.length > 0) chosenOutDir = (forwardDirs.includes(nextInDir) && Math.random() < 0.70) ? nextInDir : forwardDirs[Math.floor(Math.random() * forwardDirs.length)];
+                        else if (possibleOutDirs.length > 0) chosenOutDir = possibleOutDirs[0];
+                    }
+
+                    this.pathQueue.push({ c: nextC, r: nextR, inDir: nextInDir, outDir: chosenOutDir, bezier: getLegBezierPoints(nextC, nextR, nextInDir, chosenOutDir) });
+                }
+            }
+
+            assignEmergencyTarget(buildingPos, roadCell, type) {
+                this.targetBuilding = buildingPos; 
+                this.targetRoadCell = roadCell;
+                this.isResponding = true; 
+                this.isReturningToHQ = false; 
+
+                if (this.isAtHQ) {
+                    const hq = getOrCreateBuilding(DEC_EMERGENCY_HQ);
+                    if (hq && hq.adj) {
+                        this.col = hq.adj.c;
+                        this.row = hq.adj.r;
+                        this.x = (hq.adj.c + 0.5) * TILE_SIZE;
+                        this.y = (hq.adj.r + 0.5) * TILE_SIZE;
+                    }
+                    this.isAtHQ = false;
+                }
+
+                this.atSceneTimer = 0; 
+                this.atSceneMaxTimer = 0;
+                this.waitTimer = 0; 
+                this.isPulledOver = false;
+                this.targetOvertakeOffset = 0; 
+                this.overtakeOffset = 0;
+                this.speed = CAR_SPEED * 1.7;
+                
+                this.showEmoji(type === 'FIRE' ? '🚒' : (type === 'MEDICAL' ? '🚑' : '🚔'), 99999);
+
+                this.routePath = findRoadPath(this.col, this.row, roadCell.c, roadCell.r);
+                if (this.routePath.length === 0 || this.routePath[0].c !== this.col || this.routePath[0].r !== this.row) {
+                    this.routePath.unshift({ c: this.col, r: this.row });
+                }
+                this.pathQueue = []; 
+                this.initPathQueue();
+            }
+
+            showEmoji(emoji, duration = 60) { this.emoji = emoji; this.emojiTimer = duration; }
+
+            getPriorityScore() {
+                let score = 0;
+                if (this.isResponding) score += 100000;
+                else if (this.isReturningToHQ) score += 20000;
+                else if (this.type === 'TAXI' && this.taxiState !== 'CRUISE') score += 10000;
+                score += this.stuckFrames * 100;
+                score -= this.id; 
+                return score;
+            }
+
+            negotiateRightOfWay(other) {
+                const myPriority = this.getPriorityScore();
+                const otherPriority = other.getPriorityScore();
+
+                if (myPriority >= otherPriority) {
+                    this.hasRightOfWay = true;
+                    this.rightOfWayTimer = 180;
+                    this.negotiationState = 'WINNER';
+                    this.targetOvertakeOffset = -18;
+                    this.showEmoji('🚗💨', 60);
+
+                    other.hasRightOfWay = false;
+                    other.negotiationState = 'YIELDING';
+                    other.yieldTimer = 0;
+                    other.targetOvertakeOffset = 18;
+                    other.showEmoji('🤏', 60);
+                } else {
+                    this.hasRightOfWay = false;
+                    this.negotiationState = 'YIELDING';
+                    this.yieldTimer = 0;
+                    this.targetOvertakeOffset = 18;
+                    this.showEmoji('🤝', 60);
+
+                    other.hasRightOfWay = true;
+                    other.rightOfWayTimer = 180;
+                    other.negotiationState = 'WINNER';
+                    other.targetOvertakeOffset = -18;
+                    other.showEmoji('🚗💨', 60);
+                }
+            }
+
+            isJunctionExitBlocked() {
+                if (this.isResponding || this.hasRightOfWay) return false;
+
+                let juncIdx = -1;
+                for (let i = 0; i < Math.min(2, this.pathQueue.length); i++) {
+                    const leg = this.pathQueue[i];
+                    if (isJunctionTile(getTile(leg.c, leg.r))) {
+                        juncIdx = i;
+                        break;
+                    }
+                }
+
+                if (juncIdx === -1) return false;
+
+                const exitIdx = juncIdx + 1;
+                if (exitIdx >= this.pathQueue.length) return false;
+
+                const exitLeg = this.pathQueue[exitIdx];
+                let jammedCount = 0;
+                for (let other of cars) {
+                    if (other === this || other.isAtHQ) continue;
+                    if (other.col === exitLeg.c && other.row === exitLeg.r && other.currentSpeed < 0.6) {
+                        jammedCount++;
+                    }
+                }
+                return jammedCount >= 1;
+            }
+
+            recalculateUnstickRoute() {
+                this.rerouteCount++;
+                this.showEmoji(this.rerouteCount % 2 === 0 ? '🔀' : '🔄', 70);
+
+                if ((this.isResponding || this.isReturningToHQ || (this.type === 'TAXI' && this.taxiState !== 'CRUISE')) && this.targetRoadCell) {
+                    this.routePath = findRoadPath(this.col, this.row, this.targetRoadCell.c, this.targetRoadCell.r);
+                    if (this.routePath.length === 0 || this.routePath[0].c !== this.col || this.routePath[0].r !== this.row) {
+                        this.routePath.unshift({ c: this.col, r: this.row });
+                    }
+                    this.pathQueue = [];
+                    this.initPathQueue();
+                } else {
+                    const curTile = getTile(this.col, this.row);
+                    const altDirs = [];
+                    for (let d = 0; d < 4; d++) {
+                        if (tileConnectsInDir(curTile, d) && d !== (this.dir + 2) % 4) {
+                            const nc = this.col + DIR_OFFSETS[d].dc, nr = this.row + DIR_OFFSETS[d].dr;
+                            if (isRoadTile(getTile(nc, nr))) altDirs.push(d);
+                        }
+                    }
+                    if (altDirs.length > 0) {
+                        this.dir = altDirs[Math.floor(Math.random() * altDirs.length)];
+                        this.pathQueue = [];
+                        this.initPathQueue();
+                    } else {
+                        this.hasRightOfWay = true;
+                        this.rightOfWayTimer = 150;
+                        this.targetOvertakeOffset = -22;
+                    }
+                }
+                this.stuckFrames = 0;
+            }
+
+            update() {
+                if (this.isAtHQ && this.isEmergencyVehicle) {
+                    const hq = getOrCreateBuilding(DEC_EMERGENCY_HQ);
+                    if (hq) {
+                        const bay = getHQBayLocation(hq, this.type);
+                        this.x = bay.x;
+                        this.y = bay.y;
+                        this.angle = bay.angle;
+                        this.currentSpeed = 0; 
+                        this.stuckFrames = 0; 
+                        this.targetOvertakeOffset = 0; 
+                        this.overtakeOffset = 0;
+                    }
+                    return;
+                }
+
+                if (this.type === 'TAXI' && this.taxiState === 'CRUISE' && activeTaxiJobs.size > 0 && Math.random() < 0.05) {
+                    for (let [key, job] of activeTaxiJobs.entries()) {
+                        if (!job.isBeingAttended) {
+                            job.isBeingAttended = true; job.assignedTaxiId = this.id;
+                            this.taxiJobKey = key; this.taxiJob = job;
+                            this.taxiState = 'TO_PICKUP';
+                            this.targetBuilding = job.pickup; this.targetRoadCell = job.pickup.adj;
+                            this.showEmoji('🚖', 100);
+                            
+                            this.routePath = findRoadPath(this.col, this.row, this.targetRoadCell.c, this.targetRoadCell.r);
+                            if (this.routePath.length === 0 || this.routePath[0].c !== this.col || this.routePath[0].r !== this.row) this.routePath.unshift({ c: this.col, r: this.row });
+                            this.pathQueue = []; this.initPathQueue();
+                            break;
+                        }
+                    }
+                }
+
+                if (this.rightOfWayTimer > 0) {
+                    this.rightOfWayTimer--;
+                    if (this.rightOfWayTimer <= 0) {
+                        this.hasRightOfWay = false;
+                        this.negotiationState = 'IDLE';
+                        if (!this.isPulledOver) this.targetOvertakeOffset = 0;
+                    }
+                }
+
+                if (this.negotiationState === 'YIELDING') {
+                    this.yieldTimer = (this.yieldTimer || 0) + 1;
+                    if (this.yieldTimer > 2 || (this.currentSpeed > 0.8 && this.yieldTimer > 1)) {
+                        this.negotiationState = 'IDLE';
+                        this.targetOvertakeOffset = 0;
+                        this.yieldTimer = 0;
+                    }
+                }
+
+                this.overtakeOffset += (this.targetOvertakeOffset - this.overtakeOffset) * 0.12;
+                if (Math.abs(this.overtakeOffset) < 0.2 && this.targetOvertakeOffset === 0) {
+                    this.overtakeOffset = 0;
+                }
+
+                let yieldingToSiren = false;
+                if (!this.isResponding && !this.isAtHQ && this.atSceneTimer === 0) {
+                    const fwdX = Math.sin(this.angle), fwdY = -Math.cos(this.angle), perpX = Math.cos(this.angle), perpY = Math.sin(this.angle);
+                    for (let other of cars) {
+                        if (!other.isResponding || other.atSceneTimer > 0 || other.isAtHQ) continue;
+                        const dx = other.x - this.x, dy = other.y - this.y;
+                        const dotFwd = dx * fwdX + dy * fwdY, dotPerp = dx * perpX + dy * perpY;
+                        if ((dotFwd < 15 && dotFwd > -140) && Math.abs(dotPerp) < 28) {
+                            yieldingToSiren = true;
+                            this.targetOvertakeOffset = 22;
+                            this.isPulledOver = true;
+                            if (this.emojiTimer <= 0) this.showEmoji('😱', 60);
+                            break;
+                        }
+                    }
+                }
+                if (!yieldingToSiren && this.atSceneTimer === 0 && !this.isAtHQ && !this.hasRightOfWay && this.negotiationState !== 'YIELDING') {
+                    this.isPulledOver = false; this.targetOvertakeOffset = 0;
+                }
+
+                if (this.waitTimer > 0) { this.waitTimer--; this.stuckFrames++; return; }
+
+                if (this.atSceneTimer > 0) {
+                    this.atSceneTimer--;
+                    this.stuckFrames = 0; 
+                    this.targetOvertakeOffset = 22;
+
+                    if (this.isResponding && this.targetBuilding) {
+                        const key = `${this.targetBuilding.c},${this.targetBuilding.r}`;
+                        const em = activeEmergencies.get(key);
+                        if (em) em.intensity = Math.max(0, (this.atSceneTimer / 250) * 100);
+                        
+                        const bCenterX = (this.targetBuilding.c + 0.5) * TILE_SIZE;
+                        const bCenterY = (this.targetBuilding.r + 0.5) * TILE_SIZE;
+
+                        if (Math.random() < 0.45) {
+                            let pColor = '#3498db';
+                            if (this.type === 'FIRE_ENGINE') pColor = Math.random() < 0.5 ? '#3b82f6' : '#60a5fa';
+                            else if (this.type === 'AMBULANCE') pColor = '#2ecc71';
+                            else if (this.type === 'POLICE') pColor = '#f1c40f';
+
+                            sceneParticles.push({
+                                x: this.x + (Math.random() - 0.5) * 10, 
+                                y: this.y + (Math.random() - 0.5) * 10,
+                                targetX: bCenterX + (Math.random() - 0.5) * 20,
+                                targetY: bCenterY + (Math.random() - 0.5) * 20,
+                                vx: (bCenterX - this.x) / 25 + (Math.random() - 0.5) * 1,
+                                vy: (bCenterY - this.y) / 25 + (Math.random() - 0.5) * 1,
+                                life: 30, 
+                                maxLife: 30,
+                                size: this.type === 'FIRE_ENGINE' ? 3 + Math.random() * 3 : 5,
+                                color: pColor,
+                                type: this.type
+                            });
+                        }
+                    }
+
+                    if (this.atSceneTimer === 0) {
+                        if (this.isResponding && this.targetBuilding) {
+                            activeEmergencies.delete(`${this.targetBuilding.c},${this.targetBuilding.r}`);
+                            updateBadges();
+                            
+                            const hq = getOrCreateBuilding(DEC_EMERGENCY_HQ);
+                            if (hq && hq.adj) {
+                                this.isReturningToHQ = true; 
+                                this.isResponding = false;
+                                this.targetBuilding = null; 
+                                this.targetRoadCell = hq.adj;
+                                this.targetOvertakeOffset = 0;
+                                this.showEmoji('🏢', 80);
+                                
+                                this.routePath = findRoadPath(this.col, this.row, hq.adj.c, hq.adj.r);
+                                if (this.routePath.length === 0 || this.routePath[0].c !== this.col || this.routePath[0].r !== this.row) {
+                                    this.routePath.unshift({ c: this.col, r: this.row });
+                                }
+                                this.pathQueue = []; 
+                                this.initPathQueue();
+                            } else {
+                                this.isResponding = false; 
+                                this.isReturningToHQ = false;
+                                this.targetOvertakeOffset = 0;
+                            }
+                        }
+                        
+                        if (this.type === 'TAXI' && this.taxiJob) {
+                            if (this.taxiState === 'TO_PICKUP') {
+                                this.taxiState = 'TO_DROPOFF';
+                                this.targetOvertakeOffset = 0;
+                                this.targetBuilding = this.taxiJob.dropoff; 
+                                this.targetRoadCell = this.taxiJob.dropoff.adj;
+                                this.showEmoji('🚖', 80);
+                                this.routePath = findRoadPath(this.col, this.row, this.targetRoadCell.c, this.targetRoadCell.r);
+                                if (this.routePath.length === 0 || this.routePath[0].c !== this.col || this.routePath[0].r !== this.row) this.routePath.unshift({ c: this.col, r: this.row });
+                                this.pathQueue = []; this.initPathQueue();
+                            } else if (this.taxiState === 'TO_DROPOFF') {
+                                this.taxiState = 'CRUISE';
+                                this.targetOvertakeOffset = 0;
+                                activeTaxiJobs.delete(this.taxiJobKey);
+                                updateBadges();
+                                showToast('✨', 'Passenger dropped off safely!');
+                                this.showEmoji('✨', 60);
+                                this.taxiJob = null; this.taxiJobKey = null; this.targetBuilding = null; this.targetRoadCell = null;
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                if (this.targetRoadCell && this.col === this.targetRoadCell.c && this.row === this.targetRoadCell.r && this.atSceneTimer === 0) {
+                    if (this.isResponding) {
+                        this.atSceneTimer = 250;
+                        this.atSceneMaxTimer = 250;
+                        this.showEmoji(this.type === 'FIRE_ENGINE' ? '💦' : (this.type === 'POLICE' ? '👮' : '🩺'), 250);
+                        return;
+                    }
+                    if (this.type === 'TAXI' && this.taxiJob) {
+                        this.atSceneTimer = 140;
+                        this.atSceneMaxTimer = 140;
+                        this.showEmoji(this.taxiState === 'TO_PICKUP' ? '🙋‍♂️' : '💰', 140);
+                        return;
+                    }
+                    if (this.isReturningToHQ) {
+                        this.isReturningToHQ = false;
+                        this.isAtHQ = true;
+                        this.targetRoadCell = null;
+                        this.targetBuilding = null;
+                        this.targetOvertakeOffset = 0;
+                        this.showEmoji('🅿️', 100);
+                        return;
+                    }
+                }
+
+                let desiredSpeed = this.isResponding ? CAR_SPEED * 1.75 : (this.isReturningToHQ ? CAR_SPEED * 1.25 : CAR_SPEED);
+                if (yieldingToSiren && !this.isResponding) desiredSpeed = 0;
+
+                if (desiredSpeed > 0 && this.isJunctionExitBlocked()) {
+                    desiredSpeed = 0;
+                    if (this.emojiTimer <= 0) this.showEmoji('🛑', 30);
+                }
+
+                if (desiredSpeed > 0 && this.pathQueue.length > 0 && this.moveProgress > 0.55 && !this.isResponding && !this.hasRightOfWay) {
+                    const nextLeg = this.pathQueue[0], targetKey = `${nextLeg.c},${nextLeg.r}`;
+                    if (globalLightsEnabled && junctionLights.has(targetKey) && getTile(nextLeg.c, nextLeg.r) !== ROUNDABOUT) {
+                        const light = junctionLights.get(targetKey);
+                        const isNS = (nextLeg.inDir === 0 || nextLeg.inDir === 2);
+                        if ((isNS && light.state !== 'NS_GREEN') || (!isNS && light.state !== 'EW_GREEN')) {
+                            desiredSpeed = 0;
+                            if(this.emojiTimer <= 0) this.showEmoji('🚥', 20);
+                        }
+                    }
+                }
+
+                if (desiredSpeed > 0) {
+                    const myFwdX = Math.sin(this.angle);
+                    const myFwdY = -Math.cos(this.angle);
+
+                    for (let other of cars) {
+                        if (other === this || other.isAtHQ) continue;
+
+                        const dist = Math.hypot(other.x - this.x, other.y - this.y);
+                        if (dist > 85) continue;
+
+                        const dx = other.x - this.x;
+                        const dy = other.y - this.y;
+                        const fwd = dx * myFwdX + dy * myFwdY;
+                        const perp = dx * Math.cos(this.angle) + dy * Math.sin(this.angle);
+
+                        if (Math.abs(perp) < 16) {
+                            const STOP_GAP = 48;
+                            const SLOW_GAP = 75;
+
+                            if (fwd > 0 && fwd < SLOW_GAP) {
+                                if ((this.isResponding || this.hasRightOfWay) && (other.isPulledOver || other.negotiationState === 'YIELDING')) {
+                                    continue;
+                                }
+
+                                if (this.stuckFrames > this.patienceThreshold && (other.stuckFrames > 20 || other.currentSpeed < 0.2)) {
+                                    this.negotiateRightOfWay(other);
+                                    if (this.hasRightOfWay) continue;
+                                }
+
+                                if (fwd <= STOP_GAP) {
+                                    desiredSpeed = 0;
+                                    if (this.emojiTimer <= 0 && Math.random() < 0.05) this.showEmoji('✋', 20);
+                                    break;
+                                } else {
+                                    const brakeFactor = (fwd - STOP_GAP) / (SLOW_GAP - STOP_GAP);
+                                    const targetSpeed = Math.max(0, other.currentSpeed * brakeFactor);
+                                    desiredSpeed = Math.min(desiredSpeed, targetSpeed);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                this.currentSpeed += (desiredSpeed - this.currentSpeed) * 0.25;
+                if (this.currentSpeed < 0.05) this.currentSpeed = 0;
+                
+                if (this.currentSpeed === 0) {
+                    this.stuckFrames++;
+                    if (this.stuckFrames > this.patienceThreshold * 2.2) {
+                        this.recalculateUnstickRoute();
+                    }
+                } else {
+                    this.stuckFrames = 0;
+                    if (this.negotiationState === 'WINNER' && this.rightOfWayTimer <= 0) {
+                        this.negotiationState = 'IDLE';
+                    }
+                }
+
+                if (!this.currentLeg || this.moveProgress >= 1.0) {
+                    this.extendPathQueue();
+                    if (this.pathQueue.length === 0) { this.waitTimer = 20; return; }
+                    this.currentLeg = this.pathQueue.shift();
+                    this.col = this.currentLeg.c; this.row = this.currentLeg.r; this.dir = this.currentLeg.outDir;
+                    this.moveProgress = 0;
+                    this.extendPathQueue();
+
+                    if (!yieldingToSiren && this.negotiationState !== 'WINNER' && this.negotiationState !== 'YIELDING') {
+                        this.targetOvertakeOffset = 0;
+                    }
+                    
+                    this.turnSignal = 'OFF';
+                    for(let step of [this.currentLeg, ...this.pathQueue.slice(0, 2)]) {
+                        if (step && step.inDir !== step.outDir) {
+                            const turn = (step.outDir - step.inDir + 4) % 4;
+                            if (turn === 1) this.turnSignal = 'RIGHT';
+                            if (turn === 3) this.turnSignal = 'LEFT';
+                            break;
+                        }
+                    }
+                }
+
+                this.moveProgress += this.currentSpeed / Math.max(1, this.currentLeg.bezier.length);
+                const t = Math.min(1.0, this.moveProgress);
+                const pt = getBezierPoint(this.currentLeg.bezier.p0, this.currentLeg.bezier.p1, this.currentLeg.bezier.p2, t);
+                this.x = pt.x; this.y = pt.y;
+                this.angle = getBezierAngle(this.currentLeg.bezier.p0, this.currentLeg.bezier.p1, this.currentLeg.bezier.p2, t);
+            }
+
+            drawPlannedPath() {
+                if (!showCarPaths || !this.currentLeg || this.isAtHQ) return;
+                const hasJob = this.isResponding || (this.type === 'TAXI' && this.taxiState !== 'CRUISE');
+                if (!hasJob) return;
+
+                ctx.save();
+                const style = VEHICLE_PATH_COLORS[this.type];
+                ctx.strokeStyle = style.stroke; ctx.lineWidth = 4;
+                ctx.shadowColor = style.glow; ctx.shadowBlur = 6; ctx.setLineDash([6, 4]);
+                
+                ctx.beginPath();
+                const b0 = getBezierPoint(this.currentLeg.bezier.p0, this.currentLeg.bezier.p1, this.currentLeg.bezier.p2, Math.min(1, Math.max(0, this.moveProgress)));
+                ctx.moveTo(b0.x, b0.y);
+                for (let i = 1; i <= 6; i++) {
+                    const pt = getBezierPoint(this.currentLeg.bezier.p0, this.currentLeg.bezier.p1, this.currentLeg.bezier.p2, this.moveProgress + (1 - this.moveProgress) * (i / 6));
+                    ctx.lineTo(pt.x, pt.y);
+                }
+                for (let leg of this.pathQueue) {
+                    ctx.lineTo(leg.bezier.p0.x, leg.bezier.p0.y);
+                    for (let i = 1; i <= 6; i++) {
+                        const pt = getBezierPoint(leg.bezier.p0, leg.bezier.p1, leg.bezier.p2, i / 6);
+                        ctx.lineTo(pt.x, pt.y);
+                    }
+                }
+                ctx.stroke(); ctx.restore();
+            }
+
+            draw() {
+                ctx.save();
+                const renderX = this.isAtHQ ? this.x : this.x + (Math.cos(this.angle) * this.overtakeOffset);
+                const renderY = this.isAtHQ ? this.y : this.y + (Math.sin(this.angle) * this.overtakeOffset);
+                ctx.translate(renderX, renderY);
+
+                if (hoveredCar === this) {
+                    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+                }
+
+                if (this.emojiTimer > 0) {
+                    if (!this.isResponding) this.emojiTimer--;
+                    ctx.save();
+                    ctx.translate(0, -this.height / 2 - 20);
+                    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(-3, 10); ctx.lineTo(0, 16); ctx.lineTo(3, 10); ctx.fill();
+                    ctx.beginPath(); ctx.roundRect(-15, -12, 30, 24, 8); ctx.fill(); ctx.stroke();
+                    ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(this.emoji, 0, 0);
+                    ctx.restore();
+                }
+                
+                ctx.rotate(this.angle);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-this.width/2 + 2, -this.height/2 + 2, this.width, this.height);
+
+                if (this.type === 'FIRE_ENGINE') {
+                    ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 3); ctx.fill();
+                    ctx.fillStyle = '#ecf0f1'; ctx.fillRect(-this.width/2 + 2, -this.height/2 + 4, this.width - 4, 7);
+                } else if (this.type === 'AMBULANCE') {
+                    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 3); ctx.fill();
+                    ctx.fillStyle = '#2ecc71'; ctx.fillRect(-2, -2, 4, 10); ctx.fillRect(-5, 1, 10, 4);
+                } else if (this.type === 'POLICE') {
+                    ctx.fillStyle = '#2c3e50'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 4); ctx.fill();
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(-this.width/2, -4, this.width, 10);
+                } else if (this.type === 'TAXI') {
+                    ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 4); ctx.fill();
+                    ctx.fillStyle = '#2c3e50'; ctx.fillRect(-this.width/2+1, -2, this.width-2, 4);
+                    
+                    if (this.taxiState === 'TO_DROPOFF') {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.beginPath(); ctx.arc(2, 4, 2.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillRect(0, 6, 4, 3);
+                    }
+                } else if (this.type === 'SUV') {
+                    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 5); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 4); ctx.fill();
+                }
+                
+                if (this.isEmergencyVehicle) {
+                    const isRed = Math.floor(Date.now() / 100) % 2 === 0;
+                    ctx.fillStyle = isRed ? '#ff0000' : '#0066ff'; ctx.fillRect(-this.width/2 + 2, -2, 4, 4);
+                    ctx.fillStyle = isRed ? '#0066ff' : '#ff0000'; ctx.fillRect(this.width/2 - 6, -2, 4, 4);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawDecoration(type, x, y) {
+            const cx = x + TILE_SIZE / 2, cy = y + TILE_SIZE / 2;
+            ctx.save();
+            switch(type) {
+                case DEC_EMERGENCY_HQ:
+                    ctx.fillStyle = '#34495e'; ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x + 6, y + 6, TILE_SIZE - 12, TILE_SIZE - 18);
+                    ctx.fillStyle = '#95a5a6'; ctx.fillRect(x + 8, y + TILE_SIZE - 16, 12, 10); ctx.fillRect(x + 26, y + TILE_SIZE - 16, 12, 10); ctx.fillRect(x + 44, y + TILE_SIZE - 16, 12, 10);
+                    ctx.fillStyle = '#e74c3c'; ctx.beginPath(); ctx.arc(cx, cy - 8, 11, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('HQ', cx, cy - 8);
+                    break;
+                case DEC_TAXI_OFFICE:
+                    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x + 10, y + 10, TILE_SIZE - 20, TILE_SIZE - 20); 
+                    ctx.fillStyle = '#f1c40f'; ctx.fillRect(x + 14, y + 14, TILE_SIZE - 28, TILE_SIZE - 28); 
+                    ctx.fillStyle = '#2c3e50'; 
+                    ctx.fillRect(x + 14, y + 14, 8, 8); ctx.fillRect(x + 30, y + 14, 8, 8); ctx.fillRect(x + 46, y + 14, 4, 8);
+                    ctx.fillRect(x + 22, y + 22, 8, 8); ctx.fillRect(x + 38, y + 22, 8, 8);
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TAXI', cx, cy + 15);
+                    break;
+                case DEC_TREE:
+                    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.arc(cx+3, cy+3, 16, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#8B4513'; ctx.fillRect(cx - 3, cy, 6, 18);
+                    ctx.fillStyle = '#228B22'; ctx.beginPath(); ctx.arc(cx, cy - 6, 14, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(cx - 8, cy + 2, 10, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 8, cy + 2, 10, 0, Math.PI*2); ctx.fill();
+                    break;
+                case DEC_HOUSE_1:
+                    ctx.fillStyle = '#f0d9b5'; ctx.fillRect(x + 12, y + 18, TILE_SIZE - 24, TILE_SIZE - 28);
+                    ctx.fillStyle = '#d35400'; ctx.beginPath(); ctx.moveTo(x + 8, y + 18); ctx.lineTo(cx, y + 4); ctx.lineTo(x + TILE_SIZE - 8, y + 18); ctx.fill();
+                    break;
+                case DEC_HOUSE_2:
+                    ctx.fillStyle = '#c8d6e5'; ctx.fillRect(x + 14, y + 12, TILE_SIZE - 28, TILE_SIZE - 22);
+                    ctx.fillStyle = '#2c3e50'; ctx.fillRect(x + 10, y + 12, TILE_SIZE - 20, 12);
+                    break;
+                case DEC_POND:
+                    ctx.fillStyle = '#3498db'; ctx.beginPath(); ctx.ellipse(cx, cy, 20, 15, Math.PI / 4, 0, Math.PI * 2); ctx.fill();
+                    break;
+                case DEC_SCHOOL:
+                    ctx.fillStyle = '#fde047'; ctx.fillRect(x + 8, y + 12, TILE_SIZE - 16, TILE_SIZE - 20);
+                    ctx.fillStyle = '#b45309'; ctx.fillRect(x + 22, y + TILE_SIZE - 16, 20, 16);
+                    break;
+                case DEC_HOSPITAL:
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+                    ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 4, cy - 12, 8, 24); ctx.fillRect(cx - 12, cy - 4, 24, 8);
+                    break;
+            }
+
+            const tileC = Math.floor(x/TILE_SIZE);
+            const tileR = Math.floor(y/TILE_SIZE);
+            const key = `${tileC},${tileR}`;
+
+            // DRAW EMERGENCY DISPATCH PROBLEM ANIMATION & SPEECH BUBBLE
+            if (activeEmergencies.has(key)) {
+                const em = activeEmergencies.get(key);
+                const now = Date.now();
+                const pulseR = 28 + Math.sin(now / 150) * 6;
+                
+                // Pulsing glowing background halo
+                if (em.type === 'FIRE') {
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                    ctx.beginPath(); ctx.arc(cx, cy, pulseR, 0, Math.PI * 2); ctx.fill();
+                    
+                    // Rising smoke & ember particles
+                    if (Math.random() < 0.25) {
+                        sceneParticles.push({
+                            x: cx + (Math.random() - 0.5) * 20,
+                            y: cy - 10,
+                            vx: (Math.random() - 0.5) * 0.8,
+                            vy: -1 - Math.random() * 1.5,
+                            life: 25, maxLife: 25,
+                            size: 3 + Math.random() * 4,
+                            color: Math.random() < 0.5 ? 'rgba(120,120,120,0.6)' : 'rgba(245,158,11,0.8)',
+                            type: 'TILE_EFFECT'
+                        });
+                    }
+                } else if (em.type === 'MEDICAL') {
+                    ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+                    ctx.beginPath(); ctx.arc(cx, cy, pulseR, 0, Math.PI * 2); ctx.fill();
+                } else if (em.type === 'CRIME') {
+                    const isRed = Math.floor(now / 200) % 2 === 0;
+                    ctx.fillStyle = isRed ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.35)';
+                    ctx.beginPath(); ctx.arc(cx, cy, pulseR, 0, Math.PI * 2); ctx.fill();
+                }
+
+                // Problem Speech Bubble depiction
+                const bounceY = Math.sin(now / 180) * 5;
+                ctx.save();
+                ctx.translate(cx, cy - 22 + bounceY);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(-24, -18, 48, 28, 10);
+                ctx.fill(); ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-5, 10); ctx.lineTo(0, 16); ctx.lineTo(5, 10);
+                ctx.fill(); ctx.stroke();
+                
+                ctx.font = '16px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(em.problemEmoji || '🚨', 0, -3);
+                ctx.restore();
+
+                // Status label at bottom
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                
+                let statusTxt = 'HELP!';
+                if (em.isBeingAttended) {
+                    let veh = cars.find(c => c.id === em.assignedVehicleId);
+                    if (veh && veh.atSceneTimer > 0) {
+                        statusTxt = '💦 FIXING!';
+                    } else {
+                        statusTxt = '🚨 EN ROUTE';
+                    }
+                } else {
+                    statusTxt = '🚨 TAP ME!';
+                }
+
+                const txtW = ctx.measureText(statusTxt).width + 8;
+                ctx.beginPath();
+                ctx.roundRect(cx - txtW/2, cy + 18, txtW, 16, 6);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#dc2626';
+                ctx.fillText(statusTxt, cx, cy + 26);
+                ctx.restore();
+            }
+            
+            // DRAW TAXI PICKUP & DROPOFF DEPICTION
+            let isPickup = false, isDropoff = false;
+            let targetJob = null;
+            for (let [jKey, job] of activeTaxiJobs.entries()) {
+                if (job.pickup.c === tileC && job.pickup.r === tileR) {
+                    isPickup = true;
+                    targetJob = job;
+                }
+                if (job.dropoff.c === tileC && job.dropoff.r === tileR) {
+                    isDropoff = true;
+                }
+            }
+
+            if (isPickup && targetJob) {
+                const now = Date.now();
+                const bounce = Math.abs(Math.sin(now / 220)) * 5;
+                
+                ctx.fillStyle = 'rgba(241, 196, 15, 0.4)';
+                ctx.beginPath(); ctx.arc(cx, cy, 26 + Math.sin(now/150)*4, 0, Math.PI * 2); ctx.fill();
+                
+                // Passenger speech bubble depiction
+                ctx.save();
+                ctx.translate(cx, cy - 24 - bounce);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(-26, -18, 52, 28, 10);
+                ctx.fill(); ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-5, 10); ctx.lineTo(0, 16); ctx.lineTo(5, 10);
+                ctx.fill(); ctx.stroke();
+                
+                ctx.font = '15px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                const passEmoji = targetJob.passenger ? targetJob.passenger.emoji : '👵🛍️';
+                ctx.fillText(passEmoji, 0, -3);
+                ctx.restore();
+                
+                // Status label at bottom
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                
+                let statusTxt = targetJob.isBeingAttended ? '🚖 EN ROUTE' : '🚖 TAP TAXI';
+                const txtW = ctx.measureText(statusTxt).width + 8;
+                ctx.beginPath();
+                ctx.roundRect(cx - txtW/2, cy + 18, txtW, 16, 6);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#d97706';
+                ctx.fillText(statusTxt, cx, cy + 26);
+                ctx.restore();
+            }
+
+            if (isDropoff) {
+                const now = Date.now();
+                const bounce = Math.abs(Math.sin(now / 200)) * 6;
+                
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.3)';
+                ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+                
+                ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('🏁', cx, cy - 8 - bounce);
+                
+                ctx.save();
+                ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
+                ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.beginPath(); ctx.roundRect(cx - 22, cy + 16, 44, 14, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#2563eb';
+                ctx.fillText('DROPOFF', cx, cy + 23);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawSingleTile(type, x, y) {
+            if (type === EMPTY) return;
+            if (type >= DEC_TREE) return drawDecoration(type, x, y);
+
+            ctx.fillStyle = DIRT_EDGE_COLOR; ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+            ctx.fillStyle = ROAD_COLOR;
+            
+            const line = () => { ctx.strokeStyle = LINE_COLOR; ctx.setLineDash([8, 8]); ctx.lineWidth = 3; };
+
+            switch(type) {
+                case STRAIGHT_V: ctx.fillRect(x + 10, y, TILE_SIZE - 20, TILE_SIZE); line(); ctx.beginPath(); ctx.moveTo(x + TILE_SIZE/2, y); ctx.lineTo(x + TILE_SIZE/2, y + TILE_SIZE); ctx.stroke(); break;
+                case STRAIGHT_H: ctx.fillRect(x, y + 10, TILE_SIZE, TILE_SIZE - 20); line(); ctx.beginPath(); ctx.moveTo(x, y + TILE_SIZE/2); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE/2); ctx.stroke(); break;
+                case CORNER_TL: ctx.beginPath(); ctx.arc(x, y, TILE_SIZE - 10, 0, Math.PI/2); ctx.arc(x, y, 10, Math.PI/2, 0, true); ctx.fill(); line(); ctx.beginPath(); ctx.arc(x, y, TILE_SIZE/2, 0, Math.PI/2); ctx.stroke(); break;
+                case CORNER_TR: ctx.beginPath(); ctx.arc(x+TILE_SIZE, y, TILE_SIZE - 10, Math.PI/2, Math.PI); ctx.arc(x+TILE_SIZE, y, 10, Math.PI, Math.PI/2, true); ctx.fill(); line(); ctx.beginPath(); ctx.arc(x+TILE_SIZE, y, TILE_SIZE/2, Math.PI/2, Math.PI); ctx.stroke(); break;
+                case CORNER_BL: ctx.beginPath(); ctx.arc(x, y+TILE_SIZE, TILE_SIZE - 10, -Math.PI/2, 0); ctx.arc(x, y+TILE_SIZE, 10, 0, -Math.PI/2, true); ctx.fill(); line(); ctx.beginPath(); ctx.arc(x, y+TILE_SIZE, TILE_SIZE/2, -Math.PI/2, 0); ctx.stroke(); break;
+                case CORNER_BR: ctx.beginPath(); ctx.arc(x+TILE_SIZE, y+TILE_SIZE, TILE_SIZE - 10, Math.PI, Math.PI*1.5); ctx.arc(x+TILE_SIZE, y+TILE_SIZE, 10, Math.PI*1.5, Math.PI, true); ctx.fill(); line(); ctx.beginPath(); ctx.arc(x+TILE_SIZE, y+TILE_SIZE, TILE_SIZE/2, Math.PI, Math.PI*1.5); ctx.stroke(); break;
+                case CROSSROAD: ctx.fillRect(x, y + 10, TILE_SIZE, TILE_SIZE - 20); ctx.fillRect(x + 10, y, TILE_SIZE - 20, TILE_SIZE); break;
+                case TEE_N: ctx.fillRect(x, y + 10, TILE_SIZE, TILE_SIZE - 20); ctx.fillRect(x + 10, y, TILE_SIZE - 20, TILE_SIZE/2); break;
+                case TEE_S: ctx.fillRect(x, y + 10, TILE_SIZE, TILE_SIZE - 20); ctx.fillRect(x + 10, y + TILE_SIZE/2, TILE_SIZE - 20, TILE_SIZE/2); break;
+                case TEE_E: ctx.fillRect(x + 10, y, TILE_SIZE - 20, TILE_SIZE); ctx.fillRect(x + TILE_SIZE/2, y + 10, TILE_SIZE/2, TILE_SIZE - 20); break;
+                case TEE_W: ctx.fillRect(x + 10, y, TILE_SIZE - 20, TILE_SIZE); ctx.fillRect(x, y + 10, TILE_SIZE/2, TILE_SIZE - 20); break;
+                case ROUNDABOUT:
+                    ctx.beginPath(); ctx.arc(x + TILE_SIZE/2, y + TILE_SIZE/2, TILE_SIZE/2 - 2, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#8cdb73'; ctx.beginPath(); ctx.arc(x + TILE_SIZE/2, y + TILE_SIZE/2, 14, 0, Math.PI*2); ctx.fill();
+                    break;
+            }
+
+            const c = Math.floor(x/TILE_SIZE), r = Math.floor(y/TILE_SIZE);
+            const key = `${c},${r}`;
+            if (globalLightsEnabled && junctionLights.has(key) && type !== ROUNDABOUT) {
+                const light = junctionLights.get(key);
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(x + TILE_SIZE - 12, y + 2, 10, 22);
+                ctx.fillStyle = light.state === 'NS_GREEN' ? '#22c55e' : '#ef4444';
+                ctx.beginPath(); ctx.arc(x + TILE_SIZE - 7, y + 7, 3, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = light.state === 'EW_GREEN' ? '#22c55e' : '#ef4444';
+                ctx.beginPath(); ctx.arc(x + TILE_SIZE - 7, y + 17, 3, 0, Math.PI*2); ctx.fill();
+            }
+        }
+
+        let lastLightToggle = Date.now();
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            randomEventTimer++;
+            if (randomEventTimer > 2200) {
+                randomEventTimer = 0;
+                if (Math.random() < 0.5 && activeEmergencies.size < 3) {
+                    triggerManualEmergencyDispatch();
+                } else if (activeTaxiJobs.size < 2) {
+                    triggerTaxiRequest();
+                }
+            }
+
+            if (globalLightsEnabled && Date.now() - lastLightToggle > 6000) {
+                lastLightToggle = Date.now();
+                for (let key of enabledLights) {
+                    const cur = junctionLights.get(key);
+                    const nextState = (!cur || cur.state === 'NS_GREEN') ? 'EW_GREEN' : 'NS_GREEN';
+                    junctionLights.set(key, { state: nextState });
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    drawSingleTile(grid[r * cols + c], c * TILE_SIZE, r * TILE_SIZE);
+                }
+            }
+
+            for (let i = sceneParticles.length - 1; i >= 0; i--) {
+                const p = sceneParticles[i];
+                p.x += p.vx; p.y += p.vy; p.life--;
+                
+                ctx.save();
+                if (p.type === 'FIRE_ENGINE' || p.type === 'TILE_EFFECT') {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                } else if (p.type === 'AMBULANCE') {
+                    ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('🩺', p.x, p.y);
+                } else if (p.type === 'POLICE') {
+                    ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('👮', p.x, p.y);
+                } else {
+                    ctx.fillStyle = p.color || '#3b82f6';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+
+                if (p.life <= 0) sceneParticles.splice(i, 1);
+            }
+
+            for (let car of cars) car.update();
+            for (let car of cars) car.drawPlannedPath();
+            for (let car of cars) car.draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        let isDrawing = false;
+        let lastDrawnCell = null;
+
+        function handlePointerAction(clientX, clientY, isContinuousDrag = false) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const c = Math.floor(x / TILE_SIZE);
+            const r = Math.floor(y / TILE_SIZE);
+
+            if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+
+            const cellKey = `${c},${r}`;
+            if (isContinuousDrag && lastDrawnCell === cellKey) return;
+            lastDrawnCell = cellKey;
+
+            if (!isContinuousDrag) {
+                let clickedCar = null;
+                for (let car of cars) {
+                    if (Math.hypot(car.x - x, car.y - y) < 28) {
+                        clickedCar = car;
+                        break;
+                    }
+                }
+                if (clickedCar) {
+                    showCarInfoDialog(clickedCar);
+                    return;
+                }
+
+                // Check emergency request tile tap
+                const key = `${c},${r}`;
+                if (activeEmergencies.has(key)) {
+                    const em = activeEmergencies.get(key);
+                    if (!em.isBeingAttended) {
+                        assignEmergencyToVehicle(em, { c, r, adj: getAdjacentRoadCell(c, r) });
+                    }
+                    showEmergencyToast(em);
+                    return;
+                }
+
+                // Check taxi pickup request tile tap
+                let clickedJob = null;
+                for (let [jKey, job] of activeTaxiJobs.entries()) {
+                    if (job.pickup.c === c && job.pickup.r === r) {
+                        clickedJob = job;
+                        break;
+                    }
+                }
+                if (clickedJob) {
+                    if (!clickedJob.isBeingAttended) {
+                        let idleTaxi = cars.find(car => car.type === 'TAXI' && car.taxiState === 'CRUISE');
+                        if (idleTaxi) {
+                            clickedJob.isBeingAttended = true;
+                            clickedJob.assignedTaxiId = idleTaxi.id;
+                            idleTaxi.taxiJobKey = `taxi_${clickedJob.id}`;
+                            idleTaxi.taxiJob = clickedJob;
+                            idleTaxi.taxiState = 'TO_PICKUP';
+                            idleTaxi.targetBuilding = clickedJob.pickup;
+                            idleTaxi.targetRoadCell = clickedJob.pickup.adj;
+                            idleTaxi.showEmoji('🚖', 100);
+                            idleTaxi.routePath = findRoadPath(idleTaxi.col, idleTaxi.row, idleTaxi.targetRoadCell.c, idleTaxi.targetRoadCell.r);
+                            if (idleTaxi.routePath.length === 0 || idleTaxi.routePath[0].c !== idleTaxi.col || idleTaxi.routePath[0].r !== idleTaxi.row) idleTaxi.routePath.unshift({ c: idleTaxi.col, r: idleTaxi.row });
+                            idleTaxi.pathQueue = [];
+                            idleTaxi.initPathQueue();
+                            showToast('🚖', 'Taxi dispatched to pickup!');
+                        } else {
+                            showToast('⚠️', 'No idle taxis available right now!');
+                        }
+                        updateBadges();
+                    } else {
+                        showToast('🚖', `Taxi on the way for ${clickedJob.passenger ? clickedJob.passenger.title : 'passenger'}!`);
+                    }
+                    return;
+                }
+
+                // Check building tap to trigger building inspector dialog
+                const tileType = getTile(c, r);
+                if (tileType >= DEC_TREE) {
+                    showBuildingInfoDialog(c, r, tileType);
+                    return;
+                }
+            }
+
+            const tileType = getTile(c, r);
+            if (currentTool === 'ERASE') {
+                setTile(c, r, EMPTY);
+                autoTileAllRoads();
+            } else if (currentTool === 'PAINT') {
+                if (!isRoadTile(tileType)) {
+                    setTile(c, r, STRAIGHT_H);
+                    autoTileAllRoads();
+                }
+            } else if (currentTool === 'ROUNDABOUT') {
+                setTile(c, r, ROUNDABOUT);
+                autoTileAllRoads();
+            } else if (currentTool === 'LIGHTS' && !isContinuousDrag) {
+                const jKey = `${c},${r}`;
+                if (isJunctionTile(tileType) && tileType !== ROUNDABOUT) {
+                    if (junctionLights.has(jKey)) junctionLights.delete(jKey);
+                    else junctionLights.set(jKey, { state: 'NS_GREEN' });
+                }
+            } else if (currentTool === 'CAR' && !isContinuousDrag) {
+                if (isRoadTile(tileType)) {
+                    cars.push(new Car(c * TILE_SIZE + TILE_SIZE/2, r * TILE_SIZE + TILE_SIZE/2, c, r, getRandomCarType()));
+                    updateBadges();
+                }
+            }
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            lastDrawnCell = null;
+            handlePointerAction(e.clientX, e.clientY, false);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            handlePointerAction(e.clientX, e.clientY, true);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDrawing = false;
+            lastDrawnCell = null;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                isDrawing = true;
+                lastDrawnCell = null;
+                handlePointerAction(e.touches[0].clientX, e.touches[0].clientY, false);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDrawing || e.touches.length === 0) return;
+            handlePointerAction(e.touches[0].clientX, e.touches[0].clientY, true);
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            isDrawing = false;
+            lastDrawnCell = null;
+        });
+
+        window.addEventListener('touchcancel', () => {
+            isDrawing = false;
+            lastDrawnCell = null;
+        });
+
+        function showCarInfoDialog(car) {
+            dialogTitle.textContent = `${car.type === 'FIRE_ENGINE' ? '🚒 Fire Engine' : (car.type === 'AMBULANCE' ? '🚑 Ambulance' : (car.type === 'POLICE' ? '🚔 Police' : (car.type === 'TAXI' ? '🚖 Taxi' : '🚘 Car')))}`;
+            dialogBody.innerHTML = `
+                <b>Personality:</b> ${car.personality}<br>
+                <b>Status:</b> ${car.isAtHQ ? '🏢 Parked at HQ' : (car.isResponding ? '🚨 Responding to Emergency!' : (car.isReturningToHQ ? '🏢 Returning to HQ' : (car.taxiState !== 'CRUISE' ? '🚖 On Taxi Duty' : '🚗 Cruising Town')))}<br>
+                <b>Speed:</b> ${car.currentSpeed.toFixed(1)}
+            `;
+            dialogActions.innerHTML = `
+                <button class="dialog-btn dialog-btn-danger" onclick="removeCar(${car.id})">🗑️ Remove Vehicle</button>
+            `;
+            infoDialog.style.display = 'block';
+        }
+
+        window.removeCar = function(id) {
+            const idx = cars.findIndex(c => c.id === id);
+            if (idx !== -1) {
+                cars.splice(idx, 1);
+                updateBadges();
+            }
+            infoDialog.style.display = 'none';
+        };
+
+        function showBuildingInfoDialog(c, r, tileType) {
+            let name = 'Building';
+            let icon = '🏢';
+            switch(tileType) {
+                case DEC_TREE: name = '🌳 Park Tree'; icon = '🌳'; break;
+                case DEC_HOUSE_1: name = '🏡 Cozy Cottage'; icon = '🏡'; break;
+                case DEC_HOUSE_2: name = '🏢 Brick House'; icon = '🏢'; break;
+                case DEC_HOSPITAL: name = '🏥 City Hospital'; icon = '🏥'; break;
+                case DEC_FIRE_STATION: name = '👨‍🚒 Fire Sub-Station'; icon = '👨‍🚒'; break;
+                case DEC_SCHOOL: name = '🏫 Toy School'; icon = '🏫'; break;
+                case DEC_POND: name = '🦆 Duck Pond'; icon = '🦆'; break;
+                case DEC_EMERGENCY_HQ: name = '🚨 Emergency HQ'; icon = '🚨'; break;
+                case DEC_TAXI_OFFICE: name = '🚖 Taxi Depot'; icon = '🚖'; break;
+            }
+
+            dialogTitle.textContent = `${icon} ${name}`;
+            dialogBody.innerHTML = `
+                <b>Location:</b> Grid (${c}, ${r})<br>
+                Choose an emergency callout or taxi pickup at this location!
+            `;
+
+            dialogActions.innerHTML = `
+                <button class="dialog-btn dialog-btn-danger" onclick="triggerManualEmergencyDispatch('FIRE', {c: ${c}, r: ${r}})">🔥 Dispatch Fire Engine</button>
+                <button class="dialog-btn" style="background:#10b981; box-shadow:0 3px 0 #047857;" onclick="triggerManualEmergencyDispatch('MEDICAL', {c: ${c}, r: ${r}})">🚑 Dispatch Ambulance</button>
+                <button class="dialog-btn" style="background:#3b82f6; box-shadow:0 3px 0 #1d4ed8;" onclick="triggerManualEmergencyDispatch('CRIME', {c: ${c}, r: ${r}})">🚔 Dispatch Police</button>
+                <button class="dialog-btn dialog-btn-warning" onclick="triggerTaxiRequest({c: ${c}, r: ${r}, adj: getAdjacentRoadCell(${c}, ${r})})">🚖 Request Taxi Pickup</button>
+            `;
+            infoDialog.style.display = 'block';
+        }
+
+        window.onload = function() {
+            resizeCanvas();
+            gameLoop();
+        };
+
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
